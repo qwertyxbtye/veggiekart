@@ -1,0 +1,35 @@
+
+name: Deploy VeggieKart to EC2
+
+on:
+  push:
+    branches:
+      - deploy
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Connect to EC2 and deploy
+        uses: appleboy/ssh-action@v1.2.0
+
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd ~/veggiekart
+
+            echo "Pulling latest code..."
+            git fetch origin deploy
+            git reset --hard origin/deploy
+
+            echo "Building and restarting containers..."
+            sudo docker compose up -d --build
+
+            echo "Removing unused Docker images..."
+            sudo docker image prune -f
+
+            echo "Deployment completed!"
